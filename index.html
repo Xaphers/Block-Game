@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Block Number</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12131f;--tile:#222638;--tile2:#2b3047;--line:#3a4160;--text:#f2f0ea;--muted:#9a9fba;--amber:#ffc857;--bad:#ff6b7a;--ok:#6ee7b7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(ellipse at 15% -10%,#3b2f63 0%,#1a1b2e 45%,#0d0e17 100%) fixed;color:var(--text);font:16px/1.4 "Bricolage Grotesque",system-ui,sans-serif;display:grid;place-items:center;padding:16px}
+main{width:min(720px,100%)}
+button{font:inherit;color:var(--text);background:var(--tile2);border:1px solid var(--line);border-radius:12px;padding:10px 15px;cursor:pointer;transition:transform .12s,background .15s}
+button:hover:not(:disabled){background:#363c5a}button:active:not(:disabled){transform:scale(.96)}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--amber);color:#2a1d00;border-color:transparent;font-weight:800}
+button.primary:hover:not(:disabled){background:#ffd679}
+.panel{background:linear-gradient(150deg,#262a40ee,#161827f2);border:1px solid #3d4466;border-radius:26px;padding:clamp(14px,3vw,26px);box-shadow:0 30px 80px #0008}
+.off{display:none!important}
+/* lobby */
+.lobby{text-align:center;padding:clamp(22px,5vw,48px)}
+.lobby h1{font-size:clamp(44px,11vw,88px);line-height:.92;margin:6px 0 14px;font-weight:800;letter-spacing:-.03em}
+.lobby p{color:#b9bdd6;max-width:480px;margin:0 auto 22px;line-height:1.6}
+.art{display:grid;grid-template:repeat(4,30px)/repeat(6,30px);gap:4px;justify-content:center;margin:0 auto 24px}
+.art i{border-radius:7px;font:800 13px "Bricolage Grotesque",sans-serif;font-style:normal;display:grid;place-items:center;color:#1b1d2e}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:22px auto 6px;max-width:460px}
+.chip{display:flex;flex-direction:column;align-items:center;padding:9px 4px;border-radius:14px;gap:1px}
+.chip b{font-size:20px}.chip small{color:var(--muted);font-size:11px}.chip em{font-style:normal;color:var(--amber);font-size:11px}
+.chip.cur{border-color:var(--amber)}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+.namebox{max-width:320px;margin:0 auto 14px;text-align:left}.namebox label{font-size:13px;color:var(--muted)}
+input,select{font:inherit;color:var(--text);background:#10121d;border:1px solid var(--line);border-radius:12px;padding:10px 13px;width:100%}input:focus-visible,select:focus-visible{outline:2px solid var(--amber)}
+.err{color:var(--bad);font-size:12px;min-height:16px;margin-top:4px}
+.lb{max-width:460px;margin:22px auto 0;text-align:left;background:#10121d;border:1px solid var(--line);border-radius:16px;padding:14px}
+.lbhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.lbhead select{width:auto;padding:6px 10px}
+#lbList{margin:0;padding:0;list-style:none;counter-reset:r}#lbList li{counter-increment:r;display:flex;gap:10px;padding:6px 4px;border-bottom:1px solid #232741;font-size:14px}#lbList li:last-child{border:0}
+#lbList li::before{content:counter(r);width:22px;color:var(--muted);text-align:right}#lbList li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lbList li b{color:var(--amber);font-variant-numeric:tabular-nums}#lbList li.me span{color:var(--ok)}#lbList li.muted{color:var(--muted)}#lbList li.muted::before{content:''}
+/* game */
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.top h2{margin:0;font-size:22px;font-weight:800}.top h2 small{display:block;font-size:12px;font-weight:500;color:var(--amber)}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:#10121d;border:1px solid var(--line);border-radius:11px;padding:6px 11px;font-size:13px;color:var(--muted)}.stat b{color:var(--text);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:9px;background:#10121d;margin:0 0 14px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b7bff,var(--amber));transition:width .3s}
+#board{--n:5;position:relative;width:min(100%,600px);aspect-ratio:1;margin:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;font-size:calc(min(600px,100vw - 64px)/var(--n)*.4)}
+#board>div{position:absolute;inset:0;display:grid;grid-template:repeat(var(--n),1fr)/repeat(var(--n),1fr);gap:clamp(2px,.5vw,4px);pointer-events:none}
+.cell{background:linear-gradient(150deg,var(--tile2),var(--tile));border-radius:clamp(3px,.8vw,8px);display:grid;place-items:center;font-weight:800;min-width:0;min-height:0;color:#fff}
+.cell.c{text-shadow:0 1px 3px #0009}
+.r{border-radius:clamp(4px,1vw,10px);border:2px solid hsl(var(--h) 80% 72%);background:hsl(var(--h) 65% 52% /.42);box-shadow:inset 0 0 18px hsl(var(--h) 80% 70% /.25)}
+.r.new{animation:pop .28s ease-out}
+.r.win{animation:flash .7s ease-in-out both}
+.wrongbox{border:3px solid var(--bad);border-radius:10px;background:#ff6b7a55;animation:pulse .6s ease-in-out 3}
+.hintbox{border:3px dashed var(--amber);border-radius:10px;background:#ffc85722;animation:pulse .6s ease-in-out 3}
+#ghost{border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:.7em;text-shadow:0 1px 3px #000a}
+#ghost.ok{border:3px solid var(--ok);background:#6ee7b744}#ghost.no{border:3px solid var(--bad);background:#ff6b7a38}
+@keyframes pop{0%{transform:scale(.8);opacity:.3}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes flash{0%,100%{filter:none}50%{filter:brightness(1.7);transform:scale(1.03)}}
+@keyframes pulse{50%{opacity:.25}}
+.tut{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#2a2547;border:1px solid #5a4fa8;border-radius:14px;padding:10px 12px;margin:12px 0;font-size:14px;line-height:1.45}.tut b{color:var(--amber)}
+.tutmode #hint,.tutmode #reset,.tutmode #next{display:none}.tutbox{animation:pulse 1.2s ease-in-out infinite}
+#cur{border:3px dashed #fff;border-radius:8px}#board:focus-visible{outline:2px solid var(--amber);outline-offset:4px;border-radius:10px}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+#message{text-align:center;min-height:24px;margin:12px 0 0;font-size:14px;color:var(--muted)}
+#message.bad{color:var(--bad)}#message.good{color:var(--ok)}
+.help{color:var(--muted);font-size:12px;text-align:center;margin:6px 0 0}
+/* modal */
+.modal{position:fixed;inset:0;background:#07080ecc;display:grid;place-items:center;padding:20px;z-index:20}
+.card{background:#1d2033;border:1px solid var(--line);border-radius:22px;padding:28px;max-width:360px;width:100%;text-align:center;animation:pop .3s ease-out}
+.card h3{font-size:30px;margin:0 0 6px;font-weight:800}.card p{color:var(--muted);margin:0 0 18px}
+.card .big{display:flex;justify-content:center;gap:24px;margin-bottom:20px}.card .big b{display:block;font-size:26px;color:var(--amber)}.card .big span{font-size:12px;color:var(--muted)}
+@media(max-width:480px){.stat{padding:5px 8px}.chips{grid-template-columns:repeat(5,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="lobby" class="panel lobby">
+  <div class="art" aria-hidden="true"></div>
+  <h1>Block<br>Number</h1>
+  <p>Bagi papan menjadi persegi panjang. Setiap area memuat satu angka, dan luasnya harus sama dengan angka itu. Cara apa pun yang memenuhi aturan dianggap benar.</p>
+  <div class="namebox"><label for="name">Nama pemain</label><input id="name" maxlength="16" autocomplete="nickname" placeholder="Tulis namamu"><div class="err" id="nameErr" role="alert"></div></div>
+  <div class="controls"><button class="primary" id="start">Mulai dari level 1</button><button id="resume" class="off">Lanjutkan</button></div>
+  <div class="controls" style="margin-top:8px"><button id="tutBtn">Cara bermain</button><button id="dailyBtn">Tantangan harian</button></div>
+  <div class="chips" id="chips"></div>
+  <div class="lb"><div class="lbhead"><b>Leaderboard</b><select id="lbLevel" aria-label="Pilih level"></select></div><ol id="lbList"></ol><div class="note" id="lbNote"></div></div>
+  <div class="note">Level terbuka setelah level sebelumnya selesai. Tanpa aktivitas 2 menit, kamu kembali ke lobby.</div>
+</section>
+
+<section id="game" class="panel off">
+  <div class="top"><h2><span id="lname">Level 1</span><small id="lsub"></small></h2><div class="controls" style="margin:0"><button id="mute" aria-label="Suara">Suara</button><button id="lobbyBtn">Lobby</button></div></div>
+  <div class="stats"><div class="stat">Grid <b id="size">5×5</b></div><div class="stat">Waktu <b id="time">00:00</b></div><div class="stat">Langkah <b id="moves">0</b></div><div class="stat">Terisi <b id="progress">0%</b></div></div>
+  <div class="bar" style="margin-top:12px"><i id="fill"></i></div>
+  <div id="tut" class="tut off"><div><b id="tutStep"></b> <span id="tutText"></span></div><button id="tutSkip">Lewati</button></div>
+  <div id="board" tabindex="0" role="application" aria-label="Papan permainan. Panah untuk bergerak, Enter untuk mulai dan selesai memilih area"><div id="grid"></div><div id="layer"></div><div id="ghostWrap"><span id="ghost" class="off"></span><span id="cur" class="off"></span></div></div>
+  <div id="message" aria-live="polite">Tarik dari satu sudut ke sudut lain untuk memilih area.</div>
+  <div class="controls"><button id="undo">Undo</button><button id="clear">Kosongkan</button><button id="hint">Hint</button><button id="reset">Papan baru</button><button class="primary" id="next" disabled>Level berikutnya</button></div>
+  <p class="help">Ketuk area yang sudah terisi untuk menghapusnya. Ctrl+Z untuk undo. Dengan keyboard: panah, lalu Enter di dua sudut. Kamu mulai dengan 5 hint, dan dapat +1 setiap level selesai.</p>
+</section>
+</main>
+
+<div id="modal" class="modal off"><div class="card"><h3 id="mTitle">Selesai!</h3><p id="mSub"></p><div class="big" id="mBig"><div><b id="mTime">00:00</b><span>waktu</span></div><div><b id="mMoves">0</b><span>langkah</span></div></div><div class="controls" style="margin:0"><button id="mClose">Lihat papan</button><button class="primary" id="mNext">Level berikutnya</button></div></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const SIZES=[5,6,7,8,9,10,11,12,12,12];
+const NAMES=['Pemanasan','Mudah','Santai','Menantang','Seru','Sulit','Pro','Ahli','Master','Impossible'];
+let store={unlocked:0,best:{}};
+try{const s=JSON.parse(localStorage.getItem('bn3')||'null');if(s)store=s}catch(e){}
+for(const k in store.best)if(!(store.best[k]>=3))delete store.best[k];
+for(const k in (store.local||{}))store.local[k]=store.local[k].filter(x=>x.time>=3);
+const save=()=>{try{localStorage.setItem('bn3',JSON.stringify(store))}catch(e){}};
+let L=0,n=5,cl=[],clueList=[],rects=[],occ=[],undoStack=[],moves=0,won=false,seconds=0,nid=0,lastId=-1,hasGame=false,mode='level',tutStep=0,lastDec=0,hintsLeft=5,bonus=new Set(),elapsedMs=0,lastTick=0,modalT=0,playing=false,timer=null,idleTimer=null,ds=null,msgT=null;
+const board=$('#board'),layer=$('#layer'),ghostEl=$('#ghost'),msg=$('#message');
+let rng=Math.random;const rand=k=>Math.floor(rng()*k);
+const fmt=s=>{s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const fmtF=s=>fmt(s)+'.'+Math.floor((s%1)*10+1e-6);
+const area=(t,l,h,w)=>`${t+1}/${l+1}/span ${h}/span ${w}`;
+
+// lobby art
+(()=>{const a=$('.art');[[1,1,2,2,'#8b7bff','8'],[1,3,2,1,'#ffc857','2'],[1,4,1,3,'#6ee7b7','3'],[2,4,2,2,'#ff8fa3','4'],[3,1,1,3,'#7cc4ff','3'],[3,3,1,1,'#f5a3ff','1'],[3,6,1,1,'#ffc857','1'],[2,3,1,1,'#7cc4ff','1']];
+ const html=[[1,1,2,2,'#8b7bff','4'],[1,3,2,1,'#ffc857','2'],[1,4,1,3,'#6ee7b7','3'],[3,1,2,3,'#ff8fa3','6'],[2,4,2,3,'#7cc4ff','6']];
+ a.innerHTML=html.map(([r,c,h,w,col,t])=>`<i style="grid-area:${r}/${c}/span ${h}/span ${w};background:${col}">${t}</i>`).join('')})();
+
+function buildChips(){const c=$('#chips');c.innerHTML='';SIZES.forEach((s,i)=>{const b=document.createElement('button');b.className='chip'+(i===L&&hasGame?' cur':'');b.disabled=i>store.unlocked;b.innerHTML=`<b>${i+1}</b><small>${s}×${s}</small>`+(store.best[i]?`<em>${fmtF(store.best[i])}</em>`:'');b.onclick=()=>{L=i;startGame(true)};c.appendChild(b)});
+ $('#start').textContent=store.unlocked>0?'Mulai dari level 1':'Mulai bermain'}
+
+function partition(N){
+ const out=[];
+ (function sp(r,c,h,w){
+  const A=h*w;
+  const pr=A<=2?.4:A<=7?.9:A<=9?.5:A<=14?(A===11||A===13?0:.3):0;
+  if(A<=14&&rng()<pr){out.push({r,c,h,w});return}
+  const cuts=[];
+  for(let k=1;k<h;k++)if(k*w>=2&&(h-k)*w>=2)cuts.push([0,k]);
+  for(let k=1;k<w;k++)if(k*h>=2&&(w-k)*h>=2)cuts.push([1,k]);
+  if(!cuts.length){out.push({r,c,h,w});return}
+  const [d,k]=cuts[rand(cuts.length)];
+  if(d===0){sp(r,c,k,w);sp(r+k,c,h-k,w)}else{sp(r,c,h,k);sp(r,c+k,h,w-k)}
+ })(0,0,N,N);
+ return out;
+}
+function partitionOld(N,lv){
+ const rs=[{r:0,c:0,h:N,w:N}],target=Math.max(5,Math.round(N*N/(lv<3?5:lv<7?4.5:4)));let g=0;
+ while(rs.length<target&&g++<600){
+  const cand=rs.map((x,i)=>({...x,i})).filter(x=>x.h>1||x.w>1);if(!cand.length)break;
+  cand.sort((a,b)=>b.h*b.w-a.h*a.w);
+  const p=cand[rand(Math.min(cand.length,Math.max(2,Math.ceil(cand.length*.65))))],x=rs[p.i];let cH=x.h>1,cW=x.w>1;
+  if(cH&&cW){Math.random()<.5?cH=false:cW=false}
+  if(cH){const k=1+rand(x.h-1);rs.splice(p.i,1,{r:x.r,c:x.c,h:k,w:x.w},{r:x.r+k,c:x.c,h:x.h-k,w:x.w})}
+  else if(cW){const k=1+rand(x.w-1);rs.splice(p.i,1,{r:x.r,c:x.c,h:x.h,w:k},{r:x.r,c:x.c+k,h:x.h,w:x.w-k})}
+ }
+ return rs;
+}
+
+function newLevel(){
+ clearInterval(timer);clearTimeout(modalT);n=mode==='tutorial'?4:mode==='daily'?10:SIZES[L];genPuzzle();
+ rects=[];occ=new Array(n*n).fill(-1);undoStack=[];moves=0;won=false;seconds=0;elapsedMs=0;nid=0;lastId=-1;hasGame=true;tutStep=0;
+ applyBoard();
+ say('Tarik dari satu sudut ke sudut lain untuk memilih area.');refresh();startTimer();
+}
+function applyBoard(){
+ updHint();board.style.setProperty('--n',n);
+ $('#grid').innerHTML=cl.map(v=>`<div class="cell${v?' c':''}">${v||''}</div>`).join('');
+ $('#lname').textContent=mode==='tutorial'?'Tutorial':mode==='daily'?'Tantangan harian':`Level ${L+1}`;
+ $('#lsub').textContent=(mode==='level'?NAMES[L]:mode==='daily'?dateKey().replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):'Belajar dasar')+' · '+player;
+ $('#size').textContent=`${n}×${n}`;$('#next').disabled=true;$('#time').textContent=fmt(elapsedMs/1000);$('#mBig').classList.remove('off');
+ $('#reset').textContent=mode==='daily'?'Ulangi papan':'Papan baru';
+ $('#game').classList.toggle('tutmode',mode==='tutorial');$('#tut').classList.toggle('off',mode!=='tutorial');tutUI();
+}
+function tick(){const now=Date.now();if(playing&&!won)elapsedMs+=now-lastTick;lastTick=now;seconds=Math.floor(elapsedMs/1000);$('#time').textContent=fmt(seconds)}
+function startTimer(){clearInterval(timer);lastTick=Date.now();if(won)return;timer=setInterval(tick,250)}
+function say(t,cls){msg.textContent=t;msg.className=cls||''}
+
+function refresh(){
+ layer.innerHTML=rects.map(r=>`<div class="r${r.id===lastId?' new':''}" style="--h:${(r.id*137+40)%360};grid-area:${area(r.top,r.left,r.h,r.w)}"></div>`).join('');
+ if(mode==='tutorial'&&!won){tutSync();if(tutStep<TUT.length){const t=TUT[tutStep];layer.insertAdjacentHTML('beforeend',`<div class="hintbox tutbox" style="grid-area:${area(t.top,t.left,t.h,t.w)}"></div>`)}}
+ const f=occ.filter(v=>v>=0).length,p=Math.round(f/(n*n)*100);
+ $('#progress').textContent=p+'%';$('#fill').style.width=p+'%';$('#moves').textContent=moves;
+ $('#undo').disabled=!undoStack.length||won;$('#clear').disabled=!rects.length||won;$('#hint').disabled=won||hintsLeft<=0;
+ if(f===n*n&&!won)win();
+ saveGame();
+}
+function setRect(r,on){for(let y=r.top;y<r.top+r.h;y++)for(let x=r.left;x<r.left+r.w;x++)occ[y*n+x]=on?r.id:-1}
+function addRect(r,rec=true){rects.push(r);setRect(r,true);if(rec){undoStack.push({t:'a',r});moves++}lastId=r.id;refresh()}
+function delRect(id,rec=true){const r=rects.find(x=>x.id===id);if(!r)return;rects=rects.filter(x=>x!==r);setRect(r,false);if(rec){undoStack.push({t:'d',r});moves++}lastId=-1;refresh()}
+function undo(){if(won)return;const a=undoStack.pop();if(!a)return;if(a.t==='a')delRect(a.r.id,false);else addRect(a.r,false);moves++;refresh();say('Langkah dibatalkan.')}
+
+function evalRect(a,b){
+ const r1=Math.floor(a/n),c1=a%n,r2=Math.floor(b/n),c2=b%n,top=Math.min(r1,r2),left=Math.min(c1,c2),h=Math.abs(r1-r2)+1,w=Math.abs(c1-c2)+1,cs=[];let ov=false;
+ for(let y=top;y<top+h;y++)for(let x=left;x<left+w;x++){const i=y*n+x;if(occ[i]>=0)ov=true;if(cl[i])cs.push(i)}
+ const A=h*w,o={top,left,h,w,cs,A,ok:false,msg:''};
+ if(ov)o.msg='Area bertumpuk dengan area lain. Ketuk area itu untuk menghapusnya.';
+ else if(cs.length===0)o.msg='Area harus memuat satu angka.';
+ else if(cs.length>1)o.msg=`Area memuat ${cs.length} angka. Harus tepat satu.`;
+ else if(A!==cl[cs[0]])o.msg=`Luas area ${A}, sedangkan angkanya ${cl[cs[0]]}.`;
+ else o.ok=true;
+ return o;
+}
+const PRAISE=['Pas!','Bagus!','Mantap!','Tepat!','Satu lagi beres.'];
+function place(a,b){const e=evalRect(a,b);if(!e.ok){say(e.msg,'bad');sfx('bad');return}
+ if(mode==='tutorial'&&tutStep<TUT.length){const t=TUT[tutStep];if(e.top!==t.top||e.left!==t.left||e.h!==t.h||e.w!==t.w){say('Ikuti area yang berkedip untuk langkah ini.','bad');sfx('bad');return}}
+ addRect({id:nid++,top:e.top,left:e.left,h:e.h,w:e.w,clue:cl[e.cs[0]]});say(PRAISE[rand(PRAISE.length)],'good');sfx('ok')}
+
+function cellOf(e){const b=board.getBoundingClientRect();const c=Math.min(n-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*n))),r=Math.min(n-1,Math.max(0,Math.floor((e.clientY-b.top)/b.height*n)));return r*n+c}
+function ghost(a,b){const e=evalRect(a,b);ghostEl.className=e.ok?'ok':'no';ghostEl.style.gridArea=area(e.top,e.left,e.h,e.w);ghostEl.textContent=e.cs.length===1?`${e.A}/${cl[e.cs[0]]}`:e.A}
+const hideGhost=()=>ghostEl.className='off';
+board.addEventListener('pointerdown',e=>{curEl.className='off';anchor=null;if(won)return;ds=cellOf(e);board.setPointerCapture(e.pointerId);ghost(ds,ds)});
+board.addEventListener('pointermove',e=>{if(ds!=null)ghost(ds,cellOf(e))});
+board.addEventListener('pointerup',e=>{if(ds==null)return;const a=ds,b=cellOf(e);ds=null;hideGhost();
+ if(a===b&&occ[a]>=0){delRect(occ[a]);say('Area dihapus.');sfx('del');return}place(a,b)});
+board.addEventListener('pointercancel',()=>{ds=null;hideGhost()});
+
+function updHint(){$('#hint').textContent=`Hint (${hintsLeft})`;$('#hint').disabled=won||hintsLeft<=0}
+function useHint(){hintsLeft--;updHint()}
+function findWrong(){const oc=new Array(n*n).fill(-1);for(const r of rects){for(let y=r.top;y<r.top+r.h;y++)for(let x=r.left;x<r.left+r.w;x++)oc[y*n+x]=r.id;if(solve(oc,300)===false)return r}return null}
+function flashBox(r,cls){const b=document.createElement('div');b.className=cls;b.style.gridArea=area(r.top,r.left,r.h,r.w);layer.appendChild(b);setTimeout(()=>b.remove(),2200)}
+// solver: backtracking with minimum-remaining-values; accepts any valid layout
+function solve(oc=occ,lim=600,mx=1e12){
+ const ob=oc.map(v=>v>=0),todo=clueList.filter(c=>!ob[c.i]);let nodes=0,abort=false;lastDec=0;const t0=performance.now(),sol=[];
+ const fill=(o,v)=>{for(let y=o.top;y<o.top+o.h;y++)for(let x=o.left;x<o.left+o.w;x++)ob[y*n+x]=v};
+ function opts(c){const out=[],r=Math.floor(c.i/n),cc=c.i%n;
+  for(let h=1;h<=c.a;h++){if(c.a%h)continue;const w=c.a/h;if(h>n||w>n)continue;
+   for(let t=Math.max(0,r-h+1);t<=Math.min(r,n-h);t++)for(let l=Math.max(0,cc-w+1);l<=Math.min(cc,n-w);l++){
+    let ok=true;for(let y=t;y<t+h&&ok;y++)for(let x=l;x<l+w;x++){const k=y*n+x;if(ob[k]||(cl[k]&&k!==c.i)){ok=false;break}}
+    if(ok)out.push({top:t,left:l,h,w})}}
+  return out}
+ function rec(rem){
+  if(!rem.length)return true;if(++nodes>mx||((nodes&127)===0&&performance.now()-t0>lim))abort=true;if(abort)return false;
+  let best=null,bo=null;
+  for(const c of rem){const o=opts(c);if(!o.length)return false;if(!bo||o.length<bo.length){best=c;bo=o;if(o.length===1)break}}
+  const rest=rem.filter(c=>c!==best);if(bo.length>1)lastDec++;
+  for(const o of bo){fill(o,true);sol.push({c:best,...o});if(rec(rest))return true;sol.pop();fill(o,false);if(abort)return false}
+  return false}
+ const ok=rec(todo);return abort?null:ok?sol:false;
+}
+$('#hint').onclick=()=>{
+ if(hintsLeft<=0){say('Hint habis. Selesaikan level ini untuk mendapat +1 hint.','bad');return}
+ const s=solve();
+ if(s===null){say('Papan terlalu rumit untuk dicek sekarang. Lanjutkan dulu, lalu coba lagi.');return}
+ if(s===false){useHint();const w=findWrong();if(w){flashBox(w,'wrongbox');say(`Blok angka ${w.clue} (${w.h} × ${w.w}) yang kamu pilih salah. Ketuk untuk menghapusnya, lalu coba bentuk lain.`,'bad')}else say('Susunan sekarang buntu, tapi sumbernya belum bisa dipastikan. Coba hapus beberapa area.','bad');return}
+ useHint();
+ if(!s.length)return;
+ const h=s[0],box=document.createElement('div');box.className='hintbox';box.style.gridArea=area(h.top,h.left,h.h,h.w);layer.appendChild(box);setTimeout(()=>box.remove(),2000);
+ say(`Hint: angka ${h.c.a} bisa membentuk area ${h.h} × ${h.w} di tempat yang berkedip.`);
+};
+
+function win(){
+ if(mode==='tutorial'){tutWin();return}
+ tick();won=true;clearInterval(timer);const fin=Math.max(.1,Math.round(elapsedMs/100)/10);$('#time').textContent=fmtF(fin);sfx('win');
+ [...layer.children].forEach((el,i)=>{el.classList.remove('new');el.classList.add('win');el.style.animationDelay=(i*40)+'ms'});
+ const last=mode==='daily'||L>=9;let rec=false;const valid=fin>=3;const gave=valid&&mode==='level'&&!bonus.has(L);if(gave){bonus.add(L);hintsLeft++;updHint()}if(valid&&(!store.best[K()]||fin<store.best[K()])){store.best[K()]=fin;rec=true}
+ store.local=store.local||{};const m=new Map((store.local[K()]||[]).map(x=>[x.name,x.time]));if(valid&&(!m.has(player)||fin<m.get(player)))m.set(player,fin);store.local[K()]=[...m].map(([name,time])=>({name,time})).sort((a,b)=>a.time-b.time).slice(0,10);
+ const rankP=valid?submitScore(K(),fin):Promise.resolve(null);
+ if(mode==='level'&&L<9)store.unlocked=Math.max(store.unlocked,L+1);save();
+ $('#next').disabled=last;$('#undo').disabled=true;$('#clear').disabled=true;$('#hint').disabled=true;
+ say((mode==='daily'?'Tantangan selesai!':L<9?'Level selesai!':'Semua level selesai!')+(gave?' Bonus +1 hint.':''),'good');
+ modalT=setTimeout(()=>{$('#mTitle').textContent=mode==='daily'?'Tantangan harian selesai!':L<9?'Level selesai!':'Kamu menamatkan semuanya!';$('#mSub').textContent=!valid?'Waktu terlalu singkat, jadi tidak dicatat.':rec?'Rekor waktu baru untuk level ini.':'Rekor terbaikmu '+fmtF(store.best[K()])+'.';
+  $('#mTime').textContent=fmtF(fin);if(gave)$('#mSub').textContent+=' Bonus +1 hint.';rankP.then(rk=>{if(rk)$('#mSub').textContent+=' Peringkat #'+rk+' di leaderboard.'});$('#mMoves').textContent=moves;$('#mNext').textContent=last?'Ke lobby':'Level berikutnya';$('#modal').classList.remove('off');$('#mNext').focus()},900);
+}
+function nextLevel(){$('#modal').classList.add('off');if(mode==='tutorial'){mode='level';L=0;hintsLeft=5;bonus=new Set();newLevel()}else if(mode==='daily'||L>=9)showLobby();else{L++;newLevel()}}
+$('#next').onclick=nextLevel;$('#mNext').onclick=nextLevel;$('#mClose').onclick=()=>$('#modal').classList.add('off');
+$('#reset').onclick=newLevel;$('#undo').onclick=undo;
+$('#clear').onclick=()=>{if(!rects.length)return;rects.slice().forEach(r=>{setRect(r,false)});undoStack=[];rects=[];lastId=-1;refresh();say('Papan dikosongkan.')};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&playing){e.preventDefault();undo()}});
+
+function showLobby(){if(playing&&hasGame){tick();saveGame()}playing=false;clearTimeout(modalT);clearTimeout(idleTimer);$('#modal').classList.add('off');$('#game').classList.add('off');$('#lobby').classList.remove('off');$('#resume').classList.toggle('off',!canResume());buildChips();loadLb()}
+function startGame(fresh,m='level'){if(fresh&&!setName())return;if(fresh){mode=m;hintsLeft=m==='level'?5+L:5;bonus=new Set()}$('#lobby').classList.add('off');$('#game').classList.remove('off');playing=true;if(fresh)newLevel();else startTimer();resetIdle()}
+function resetIdle(){if(!playing)return;clearTimeout(idleTimer);idleTimer=setTimeout(showLobby,120000)}
+['pointerdown','pointermove','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,resetIdle,{passive:true}));
+$('#start').onclick=()=>{L=0;startGame(true,store.tutDone?'level':'tutorial')};$('#resume').onclick=()=>{if(!(hasGame&&!won)&&!restore())return;startGame(false)};$('#tutBtn').onclick=()=>startGame(true,'tutorial');$('#dailyBtn').onclick=()=>startGame(true,'daily');$('#lobbyBtn').onclick=showLobby;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let player='';try{player=localStorage.getItem('bn3name')||''}catch(e){}
+$('#name').value=player;
+function setName(){const v=$('#name').value.trim().replace(/\s+/g,' ').slice(0,16);if(v.length<2){$('#nameErr').textContent='Tulis nama dulu (2\u201316 karakter) sebelum bermain.';$('#name').focus();return false}$('#nameErr').textContent='';player=v;try{localStorage.setItem('bn3name',v)}catch(e){}return true}
+$('#name').addEventListener('keydown',e=>{if(e.key==='Enter')$('#start').click()});
+async function submitScore(lv,t){try{const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(typeof lv==='string'?{name:player,daily:lv.slice(1),time:t}:{name:player,level:lv,time:t})});if(!r.ok)throw 0;return (await r.json()).rank}catch(e){return null}}
+async function loadLb(){
+ const v=$('#lbLevel').value,lv=v==='d'?'d'+dateKey():+v,ol=$('#lbList'),note=$('#lbNote');let rows;
+ try{const r=await fetch('/api/scores?'+(v==='d'?'daily='+dateKey():'level='+lv));if(!r.ok)throw 0;rows=(await r.json()).rows;note.textContent=''}
+ catch(e){rows=(store.local&&store.local[lv])||[];note.textContent='Leaderboard online belum tersambung. Menampilkan rekor di perangkat ini.'}
+ ol.innerHTML=rows.length?rows.map(r=>`<li class="${r.name===player?'me':''}"><span>${esc(r.name)}</span><b>${fmtF(r.time)}</b></li>`).join(''):'<li class="muted">Belum ada skor. Jadilah yang pertama!</li>';
+}
+$('#lbLevel').innerHTML='<option value="d">Harian (hari ini)</option>'+SIZES.map((s,i)=>`<option value="${i}">Level ${i+1} (${s}\u00d7${s})</option>`).join('');$('#lbLevel').value='0';$('#lbLevel').onchange=loadLb;
+
+// ===== tutorial =====
+const TUT=[
+ {top:0,left:2,h:1,w:2,text:'Angka 2 berarti areanya berisi 2 kotak. Tarik dari kotak 2 ke kotak di sebelahnya.'},
+ {top:0,left:0,h:2,w:2,text:'Angka 4 butuh persegi panjang berluas 4, misalnya 2×2. Tarik dari satu sudut ke sudut berlawanan. Hijau berarti ukurannya pas.'},
+ {top:1,left:2,h:2,w:2,text:'Setiap area harus memuat tepat satu angka. Tutup area 2×2 di kanan yang memuat angka 4 ini.'}];
+const tutHit=t=>rects.some(r=>r.top===t.top&&r.left===t.left&&r.h===t.h&&r.w===t.w);
+function tutSync(){tutStep=TUT.findIndex(t=>!tutHit(t));if(tutStep<0)tutStep=TUT.length;tutUI()}
+function tutUI(){if(mode!=='tutorial')return;const d=tutStep>=TUT.length;$('#tutStep').textContent=d?'Bebas':`Langkah ${tutStep+1}/${TUT.length}`;$('#tutText').textContent=d?'Isi sisa papan sendiri. Salah pilih? Ketuk area untuk menghapusnya, atau tekan Undo.':TUT[tutStep].text}
+function tutWin(){won=true;clearInterval(timer);sfx('win');[...layer.children].forEach((el,i)=>{el.classList.remove('new');el.classList.add('win');el.style.animationDelay=(i*40)+'ms'});store.tutDone=true;save();$('#undo').disabled=true;$('#clear').disabled=true;say('Tutorial selesai!','good');
+ modalT=setTimeout(()=>{$('#mTitle').textContent='Tutorial selesai!';$('#mSub').textContent='Kamu sudah paham aturannya. Di level asli ada Hint, Undo, dan papan yang selalu baru.';$('#mBig').classList.add('off');$('#mNext').textContent='Mulai level 1';$('#modal').classList.remove('off');$('#mNext').focus()},900)}
+$('#tutSkip').onclick=()=>{store.tutDone=true;save();mode='level';L=0;hintsLeft=5;bonus=new Set();newLevel()};
+
+// ===== generator: tanggal, RNG berbenih, penilaian kesulitan lewat solver =====
+const dateKey=()=>new Date().toISOString().slice(0,10).replace(/-/g,'');
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const K=()=>mode==='daily'?'d'+dateKey():L;
+function genPuzzle(){
+ if(mode==='tutorial'){cl=new Array(16).fill(0);clueList=[];[[5,4],[2,2],[11,4],[12,4],[14,2]].forEach(([i,a])=>{cl[i]=a;clueList.push({i,a})});return}
+ const daily=mode==='daily',cand=[],K2=daily?14:L<2?6:10,lv=daily?7:L;
+ rng=daily?mulberry(Number(dateKey())):Math.random;
+ for(let k=0;k<K2;k++){
+  cl=new Array(n*n).fill(0);clueList=[];
+  partition(n).forEach(r=>{const i=(r.r+rand(r.h))*n+r.c+rand(r.w),a=r.h*r.w;cl[i]=a;clueList.push({i,a})});
+  const sol=solve(new Array(n*n).fill(-1),1e9,4000);   // batas simpul, bukan waktu, agar papan harian sama di semua perangkat
+  cand.push({cl,list:clueList,sc:sol===null?1e6:lastDec});
+ }
+ rng=Math.random;
+ cand.sort((a,b)=>a.sc-b.sc);                           // pilih papan sesuai kuantil kesulitan level
+ const pick=cand[Math.round(lv/9*(cand.length-1))];cl=pick.cl;clueList=pick.list;
+}
+
+// ===== suara & getar =====
+let ac=null;
+function sfx(t){if(store.mute)return;try{const f={ok:[520,700],bad:[190,150],del:[330],win:[523,659,784,1047]}[t];ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+ f.forEach((fr,i)=>{const o=ac.createOscillator(),g=ac.createGain(),st=ac.currentTime+i*.09;o.type=t==='bad'?'sawtooth':'sine';o.frequency.value=fr;g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(t==='bad'?.28:.4,st+.02);g.gain.exponentialRampToValueAtTime(.0001,st+.2);o.connect(g);g.connect(ac.destination);o.start(st);o.stop(st+.22)});
+ navigator.vibrate&&navigator.vibrate(t==='bad'?[25,40,25]:t==='win'?[40,50,80]:12)}catch(e){}}
+function updMute(){$('#mute').textContent=store.mute?'Suara: mati':'Suara: nyala'}
+$('#mute').onclick=()=>{store.mute=!store.mute;save();updMute()};updMute();
+
+// ===== simpan & lanjutkan setelah tab ditutup =====
+const SAVE='bn3save';
+function saveGame(){try{if(won||mode==='tutorial'){localStorage.removeItem(SAVE);return}localStorage.setItem(SAVE,JSON.stringify({mode,L,n,cl,clueList,rects,elapsedMs,moves,hintsLeft,bonus:[...bonus],nid,day:dateKey()}))}catch(e){}}
+function readSave(){try{return JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){return null}}
+function canResume(){if(hasGame&&!won)return true;const d=readSave();return !!(d&&(d.mode!=='daily'||d.day===dateKey()))}
+function restore(){const d=readSave();if(!d||(d.mode==='daily'&&d.day!==dateKey()))return false;
+ mode=d.mode;L=d.L;n=d.n;cl=d.cl;clueList=d.clueList;rects=d.rects;occ=new Array(n*n).fill(-1);rects.forEach(r=>setRect(r,true));undoStack=[];moves=d.moves;won=false;elapsedMs=d.elapsedMs;seconds=Math.floor(elapsedMs/1000);nid=d.nid;lastId=-1;hasGame=true;hintsLeft=d.hintsLeft;bonus=new Set(d.bonus);
+ applyBoard();say('Melanjutkan papan terakhirmu.');refresh();return true}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing&&hasGame){tick();saveGame()}});
+window.addEventListener('pagehide',()=>{if(playing&&hasGame){tick();saveGame()}});
+
+// ===== kontrol keyboard =====
+let anchor=null,cur=0;const curEl=$('#cur');
+function showCur(){if(cur>=n*n)cur=0;curEl.className='';curEl.style.gridArea=area(Math.floor(cur/n),cur%n,1,1);if(anchor!=null)ghost(anchor,cur)}
+board.addEventListener('blur',()=>{curEl.className='off';anchor=null;hideGhost()});
+board.addEventListener('keydown',e=>{if(won)return;const k=e.key;let r=Math.floor(cur/n),c=cur%n,m=true;
+ if(k==='ArrowUp')r=Math.max(0,r-1);else if(k==='ArrowDown')r=Math.min(n-1,r+1);else if(k==='ArrowLeft')c=Math.max(0,c-1);else if(k==='ArrowRight')c=Math.min(n-1,c+1);
+ else if(k==='Enter'||k===' '){if(anchor==null){if(occ[cur]>=0){delRect(occ[cur]);say('Area dihapus.');sfx('del')}else{anchor=cur;say('Pilih sudut seberangnya, lalu tekan Enter. Esc untuk batal.')}}else{const a=anchor;anchor=null;hideGhost();place(a,cur)}}
+ else if(k==='Escape'){anchor=null;hideGhost()}else m=false;
+ if(m){e.preventDefault();cur=r*n+c;showCur()}});
+buildChips();loadLb();$('#resume').classList.toggle('off',!canResume());
+</script>
+</body>
+</html>
