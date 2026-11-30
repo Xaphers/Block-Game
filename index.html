@@ -49,6 +49,10 @@ input,select{font:inherit;color:var(--text);background:#10121d;border:1px solid 
 .cell{background:linear-gradient(150deg,var(--tile2),var(--tile));border-radius:clamp(3px,.8vw,8px);display:grid;place-items:center;font-weight:800;min-width:0;min-height:0;color:#fff}
 .cell.c{text-shadow:0 1px 3px #0009}
 .r{border-radius:clamp(4px,1vw,10px);border:2px solid hsl(var(--h) 80% 72%);background:hsl(var(--h) 65% 52% /.42);box-shadow:inset 0 0 18px hsl(var(--h) 80% 70% /.25)}
+.r{container-type:size;display:grid;grid-template-columns:repeat(var(--rw),1fr);grid-template-rows:repeat(var(--rh),1fr);place-items:center;overflow:hidden}
+.r b{font-weight:400;line-height:1;font-size:min(calc(70cqw / var(--rw)),calc(70cqh / var(--rh)));pointer-events:none;user-select:none;-webkit-user-select:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.r.new b{animation:hop .55s ease-out}
+@keyframes hop{0%{transform:scale(.1) rotate(-25deg);opacity:0}55%{transform:scale(1.3) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 .r.new{animation:pop .28s ease-out}
 .r.win{animation:flash .7s ease-in-out both}
 .wrongbox{border:3px solid var(--bad);border-radius:10px;background:#ff6b7a55;animation:pulse .6s ease-in-out 3}
@@ -175,7 +179,9 @@ function startTimer(){clearInterval(timer);lastTick=Date.now();if(won)return;tim
 function say(t,cls){msg.textContent=t;msg.className=cls||''}
 
 function refresh(){
- layer.innerHTML=rects.map(r=>`<div class="r${r.id===lastId?' new':''}" style="--h:${(r.id*137+40)%360};grid-area:${area(r.top,r.left,r.h,r.w)}"></div>`).join('');
+ layer.innerHTML=rects.map(r=>{const ch=r.ch||CHARS[r.id%CHARS.length];let cells='';
+  for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++)cells+=cl[(r.top+y)*n+r.left+x]?'<i></i>':`<b aria-hidden="true">${ch}</b>`;
+  return `<div class="r${r.id===lastId?' new':''}" style="--h:${(r.id*137+40)%360};--rw:${r.w};--rh:${r.h};grid-area:${area(r.top,r.left,r.h,r.w)}">${cells}</div>`}).join('');
  if(mode==='tutorial'&&!won){tutSync();if(tutStep<TUT.length){const t=TUT[tutStep];layer.insertAdjacentHTML('beforeend',`<div class="hintbox tutbox" style="grid-area:${area(t.top,t.left,t.h,t.w)}"></div>`)}}
  const f=occ.filter(v=>v>=0).length,p=Math.round(f/(n*n)*100);
  $('#progress').textContent=p+'%';$('#fill').style.width=p+'%';$('#moves').textContent=moves;
@@ -184,7 +190,8 @@ function refresh(){
  saveGame();
 }
 function setRect(r,on){for(let y=r.top;y<r.top+r.h;y++)for(let x=r.left;x<r.left+r.w;x++)occ[y*n+x]=on?r.id:-1}
-function addRect(r,rec=true){rects.push(r);setRect(r,true);if(rec){undoStack.push({t:'a',r});moves++}lastId=r.id;refresh()}
+const CHARS=['🐱','🐶','🐰','🐻','🐼','🐸','🐥','🦊','🐹','🐨','🐷','🐵','🐢','🦄','🐙','🐧','🐯','🦁','🐮','🐞'];
+function addRect(r,rec=true){if(!r.ch)r.ch=CHARS[Math.floor(Math.random()*CHARS.length)];rects.push(r);setRect(r,true);if(rec){undoStack.push({t:'a',r});moves++}lastId=r.id;refresh()}
 function delRect(id,rec=true){const r=rects.find(x=>x.id===id);if(!r)return;rects=rects.filter(x=>x!==r);setRect(r,false);if(rec){undoStack.push({t:'d',r});moves++}lastId=-1;refresh()}
 function undo(){if(won)return;const a=undoStack.pop();if(!a)return;if(a.t==='a')delRect(a.r.id,false);else addRect(a.r,false);moves++;refresh();say('Langkah dibatalkan.')}
 
@@ -207,8 +214,9 @@ function place(a,b){const e=evalRect(a,b);if(!e.ok){say(e.msg,'bad');sfx('bad');
 function cellOf(e){const b=board.getBoundingClientRect();const c=Math.min(n-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*n))),r=Math.min(n-1,Math.max(0,Math.floor((e.clientY-b.top)/b.height*n)));return r*n+c}
 function ghost(a,b){const e=evalRect(a,b);ghostEl.className=e.ok?'ok':'no';ghostEl.style.gridArea=area(e.top,e.left,e.h,e.w);ghostEl.textContent=e.cs.length===1?`${e.A}/${cl[e.cs[0]]}`:e.A}
 const hideGhost=()=>ghostEl.className='off';
-board.addEventListener('pointerdown',e=>{curEl.className='off';anchor=null;if(won)return;ds=cellOf(e);board.setPointerCapture(e.pointerId);ghost(ds,ds)});
-board.addEventListener('pointermove',e=>{if(ds!=null)ghost(ds,cellOf(e))});
+const PENTA=[392,440,523,587,659,784,880,1047];let lastC=-1;
+board.addEventListener('pointerdown',e=>{curEl.className='off';anchor=null;if(won)return;ds=cellOf(e);lastC=ds;board.setPointerCapture(e.pointerId);ghost(ds,ds);blip(PENTA[0])});
+board.addEventListener('pointermove',e=>{if(ds==null)return;const c=cellOf(e);ghost(ds,c);if(c!==lastC){lastC=c;blip(PENTA[Math.min(evalRect(ds,c).A-1,7)])}});
 board.addEventListener('pointerup',e=>{if(ds==null)return;const a=ds,b=cellOf(e);ds=null;hideGhost();
  if(a===b&&occ[a]>=0){delRect(occ[a]);say('Area dihapus.');sfx('del');return}place(a,b)});
 board.addEventListener('pointercancel',()=>{ds=null;hideGhost()});
@@ -350,7 +358,10 @@ function genPuzzle(){
 }
 
 // ===== suara & getar =====
-let ac=null;
+let ac=null
+// Bunyi pendek saat memilih blok: nadanya naik mengikuti luas area yang sedang diseret.
+function blip(fr){if(store.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+ const o=ac.createOscillator(),g=ac.createGain(),st=ac.currentTime;o.type='triangle';o.frequency.value=fr;g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.22,st+.01);g.gain.exponentialRampToValueAtTime(.0001,st+.09);o.connect(g);g.connect(ac.destination);o.start(st);o.stop(st+.1)}catch(e){}};
 function sfx(t){if(store.mute)return;try{const f={ok:[520,700],bad:[190,150],del:[330],win:[523,659,784,1047]}[t];ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
  f.forEach((fr,i)=>{const o=ac.createOscillator(),g=ac.createGain(),st=ac.currentTime+i*.09;o.type=t==='bad'?'sawtooth':'sine';o.frequency.value=fr;g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(t==='bad'?.28:.4,st+.02);g.gain.exponentialRampToValueAtTime(.0001,st+.2);o.connect(g);g.connect(ac.destination);o.start(st);o.stop(st+.22)});
  navigator.vibrate&&navigator.vibrate(t==='bad'?[25,40,25]:t==='win'?[40,50,80]:12)}catch(e){}}
@@ -374,7 +385,7 @@ function showCur(){if(cur>=n*n)cur=0;curEl.className='';curEl.style.gridArea=are
 board.addEventListener('blur',()=>{curEl.className='off';anchor=null;hideGhost()});
 board.addEventListener('keydown',e=>{if(won)return;const k=e.key;let r=Math.floor(cur/n),c=cur%n,m=true;
  if(k==='ArrowUp')r=Math.max(0,r-1);else if(k==='ArrowDown')r=Math.min(n-1,r+1);else if(k==='ArrowLeft')c=Math.max(0,c-1);else if(k==='ArrowRight')c=Math.min(n-1,c+1);
- else if(k==='Enter'||k===' '){if(anchor==null){if(occ[cur]>=0){delRect(occ[cur]);say('Area dihapus.');sfx('del')}else{anchor=cur;say('Pilih sudut seberangnya, lalu tekan Enter. Esc untuk batal.')}}else{const a=anchor;anchor=null;hideGhost();place(a,cur)}}
+ else if(k==='Enter'||k===' '){if(anchor==null){if(occ[cur]>=0){delRect(occ[cur]);say('Area dihapus.');sfx('del')}else{anchor=cur;blip(PENTA[0]);say('Pilih sudut seberangnya, lalu tekan Enter. Esc untuk batal.')}}else{const a=anchor;anchor=null;hideGhost();place(a,cur)}}
  else if(k==='Escape'){anchor=null;hideGhost()}else m=false;
  if(m){e.preventDefault();cur=r*n+c;showCur()}});
 buildChips();loadLb();$('#resume').classList.toggle('off',!canResume());
