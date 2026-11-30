@@ -17,6 +17,10 @@ function findRedis() {
 }
 let redis;
 
+// Daftar nama yang sudah dipakai (huruf kecil), supaya satu nama hanya dimiliki satu pemain.
+const NAMES_KEY = 'bn:names';
+const cleanName = (v) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 16);
+
 const validLevel = (l) => Number.isInteger(l) && l >= 0 && l <= 9;
 
 // Tantangan harian memakai tanggal UTC (YYYYMMDD); hanya tanggal sekitar hari ini yang diterima.
@@ -49,7 +53,21 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-      const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 16);
+      const name = cleanName(b.name);
+
+      // Pendaftaran nama: tolak (409) jika nama sudah dipakai, tanpa membedakan huruf besar/kecil.
+      if (b.action === 'register') {
+        if (name.length < 2) return res.status(400).json({ error: 'nama tidak valid' });
+        // Skor lama yang tampil di leaderboard sebelum fitur ini ada juga dianggap sudah dipakai.
+        const p = redis.pipeline();
+        for (let i = 0; i < 10; i++) p.zscore(`bn:lb:${i}`, name);
+        const found = await p.exec();
+        if (found.some((x) => x !== null && x !== undefined)) return res.status(409).json({ error: 'nama sudah dipakai' });
+        const added = await redis.sadd(NAMES_KEY, name.toLowerCase());
+        if (!added) return res.status(409).json({ error: 'nama sudah dipakai' });
+        return res.status(200).json({ ok: true });
+      }
+
       const time = Number(b.time);
       const k = keyFor(b);
       // Batas dasar agar skor mustahil (misalnya 0 detik) ditolak.
@@ -57,6 +75,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'data tidak valid' });
       }
       // lt: hanya perbarui jika waktu baru lebih cepat dari rekor pemain itu.
+      await redis.sadd(NAMES_KEY, name.toLowerCase());
       await redis.zadd(k, { lt: true }, { score: time, member: name });
       if (b.daily !== undefined) await redis.expire(k, 3 * 86400);
       const rank = await redis.zrank(k, name);

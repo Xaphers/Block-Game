@@ -83,6 +83,7 @@ input,select{font:inherit;color:var(--text);background:#10121d;border:1px solid 
   <div class="namebox"><label for="name">Nama pemain</label><input id="name" maxlength="16" autocomplete="nickname" placeholder="Tulis namamu"><div class="err" id="nameErr" role="alert"></div></div>
   <div class="controls"><button class="primary" id="start">Mulai dari level 1</button><button id="resume" class="off">Lanjutkan</button></div>
   <div class="controls" style="margin-top:8px"><button id="tutBtn">Cara bermain</button><button id="dailyBtn">Tantangan harian</button></div>
+  <div class="controls" style="margin-top:8px"><button id="resetBtn">Reset &amp; ganti pemain</button></div>
   <div class="chips" id="chips"></div>
   <div class="lb"><div class="lbhead"><b>Leaderboard</b><select id="lbLevel" aria-label="Pilih level"></select></div><ol id="lbList"></ol><div class="note" id="lbNote"></div></div>
   <div class="note">Level terbuka setelah level sebelumnya selesai. Tanpa aktivitas 2 menit, kamu kembali ke lobby.</div>
@@ -266,7 +267,7 @@ $('#clear').onclick=()=>{if(!rects.length)return;rects.slice().forEach(r=>{setRe
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&playing){e.preventDefault();undo()}});
 
 function showLobby(){if(playing&&hasGame){tick();saveGame()}playing=false;clearTimeout(modalT);clearTimeout(idleTimer);$('#modal').classList.add('off');$('#game').classList.add('off');$('#lobby').classList.remove('off');$('#resume').classList.toggle('off',!canResume());buildChips();loadLb()}
-function startGame(fresh,m='level'){if(fresh&&!setName())return;if(fresh){mode=m;hintsLeft=m==='level'?5+L:5;bonus=new Set()}$('#lobby').classList.add('off');$('#game').classList.remove('off');playing=true;if(fresh)newLevel();else startTimer();resetIdle()}
+async function startGame(fresh,m='level'){if(fresh&&!(await claimName()))return;if(fresh){mode=m;hintsLeft=m==='level'?5+L:5;bonus=new Set()}$('#lobby').classList.add('off');$('#game').classList.remove('off');playing=true;if(fresh)newLevel();else startTimer();resetIdle()}
 function resetIdle(){if(!playing)return;clearTimeout(idleTimer);idleTimer=setTimeout(showLobby,120000)}
 ['pointerdown','pointermove','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,resetIdle,{passive:true}));
 $('#start').onclick=()=>{L=0;startGame(true,store.tutDone?'level':'tutorial')};$('#resume').onclick=()=>{if(!(hasGame&&!won)&&!restore())return;startGame(false)};$('#tutBtn').onclick=()=>startGame(true,'tutorial');$('#dailyBtn').onclick=()=>startGame(true,'daily');$('#lobbyBtn').onclick=showLobby;
@@ -275,6 +276,39 @@ let player='';try{player=localStorage.getItem('bn3name')||''}catch(e){}
 $('#name').value=player;
 function setName(){const v=$('#name').value.trim().replace(/\s+/g,' ').slice(0,16);if(v.length<2){$('#nameErr').textContent='Tulis nama dulu (2\u201316 karakter) sebelum bermain.';$('#name').focus();return false}$('#nameErr').textContent='';player=v;try{localStorage.setItem('bn3name',v)}catch(e){}return true}
 $('#name').addEventListener('keydown',e=>{if(e.key==='Enter')$('#start').click()});
+// Nama lama di perangkat ini (sebelum fitur ini ada) dianggap sudah terdaftar milik pemain tsb.
+try{if(player&&!localStorage.getItem('bn3reg'))localStorage.setItem('bn3reg',player.toLowerCase())}catch(e){}
+let claiming=false;
+// Memastikan nama belum dipakai pemain lain. Nama yang sama dengan pemain saat ini lolos tanpa cek ulang.
+async function claimName(){
+  if(claiming)return false;
+  if(!setName())return false;
+  let reg='';try{reg=localStorage.getItem('bn3reg')||''}catch(e){}
+  if(reg===player.toLowerCase())return true;
+  claiming=true;
+  try{
+    const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'register',name:player})});
+    if(r.status===409){
+      $('#nameErr').textContent='Invalid: nama "'+player+'" sudah dipakai. Pakai nama lain.';
+      player='';try{localStorage.removeItem('bn3name')}catch(e){}
+      $('#name').focus();$('#name').select();
+      return false;
+    }
+    if(r.ok)try{localStorage.setItem('bn3reg',player.toLowerCase())}catch(e){}
+  }catch(e){/* server tidak terjangkau: tetap boleh main, nama dicek lagi lain kali */}
+  finally{claiming=false}
+  return true;
+}
+// Mengosongkan progres di perangkat ini untuk pemain baru. Skor lama tetap ada di leaderboard.
+function resetPlayer(){
+  if(!confirm('Reset untuk pemain baru?\n\nProgres level di perangkat ini dihapus. Skor pemain sebelumnya tetap ada di leaderboard.'))return;
+  clearTimeout(modalT);clearTimeout(idleTimer);playing=false;hasGame=false;won=false;L=0;
+  store={unlocked:0,best:{}};save();
+  try{localStorage.removeItem(SAVE);localStorage.removeItem('bn3name');localStorage.removeItem('bn3reg')}catch(e){}
+  player='';$('#name').value='';$('#nameErr').textContent='';
+  $('#resume').classList.add('off');buildChips();loadLb();$('#name').focus();
+}
+$('#resetBtn').onclick=resetPlayer;
 async function submitScore(lv,t){try{const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(typeof lv==='string'?{name:player,daily:lv.slice(1),time:t}:{name:player,level:lv,time:t})});if(!r.ok)throw 0;return (await r.json()).rank}catch(e){return null}}
 async function loadLb(){
  const v=$('#lbLevel').value,lv=v==='d'?'d'+dateKey():+v,ol=$('#lbList'),note=$('#lbNote');let rows;
